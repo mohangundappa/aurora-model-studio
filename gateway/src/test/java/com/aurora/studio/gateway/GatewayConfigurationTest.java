@@ -3,6 +3,7 @@ package com.aurora.studio.gateway;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class GatewayConfigurationTest {
@@ -13,6 +14,7 @@ class GatewayConfigurationTest {
                 new GatewayConfiguration()
                     .llmAdapter(
                         new ObjectMapper(),
+                        List.of(),
                         "openai",
                         "session-key",
                         "deterministic",
@@ -26,6 +28,11 @@ class GatewayConfigurationTest {
   void deterministicProviderStillWorksWithoutAnApiKey() {
     new GatewayConfiguration()
         .llmAdapter(
-            new ObjectMapper(), "deterministic", "", "deterministic", "https://unused.example");
+            new ObjectMapper(),
+            List.of(),
+            "deterministic",
+            "",
+            "deterministic",
+            "https://unused.example");
   }
 }
