@@ -20,7 +20,7 @@ import com.aurora.studio.knowledge.KnowledgeEvidence;
 import com.aurora.studio.knowledge.KnowledgeObject;
 import com.aurora.studio.knowledge.KnowledgePackage;
 import com.aurora.studio.knowledge.KnowledgeRelationship;
-import com.aurora.studio.knowledge.KnowledgeRepository;
+import com.aurora.studio.knowledge.KnowledgeSearchIndex;
 import com.aurora.studio.knowledge.KnowledgeService;
 import java.time.Instant;
 import java.util.List;
@@ -110,7 +110,7 @@ class DiscoveryServiceTest {
     UUID modelId = UUID.randomUUID();
     KnowledgeObject model = object(modelId, KnowledgeType.MODEL, false, modelAttributes());
     KnowledgeService knowledge = mock(KnowledgeService.class);
-    KnowledgeRepository knowledgeRepository = mock(KnowledgeRepository.class);
+    KnowledgeSearchIndex knowledgeIndex = mock(KnowledgeSearchIndex.class);
     DiscoveryRepository repository = mock(DiscoveryRepository.class);
     EmbeddingProvider embeddings = text -> new Embedding(new float[32], "test-v1");
     LlmGateway gateway = mock(LlmGateway.class);
@@ -118,13 +118,12 @@ class DiscoveryServiceTest {
     ModelRequirement requirement = requirement(List.of(), false, Map.of());
     when(repository.findRequirement(any())).thenReturn(java.util.Optional.of(requirement));
     when(knowledge.search(null, null, null, null, null, null, false)).thenReturn(List.of(model));
-    when(knowledgeRepository.discoveryRecall(any(), any(), eq("test-v1"), eq(false), eq(20)))
+    when(knowledgeIndex.discoveryRecall(any(), any(), eq("test-v1"), eq(false), eq(20)))
         .thenReturn(List.of());
     when(repository.saveRun(any(), any(), eq(false), any(), eq("test-v1"), any()))
         .thenAnswer(invocation -> invocation.getArgument(0));
     DiscoveryService service =
-        new DiscoveryService(
-            knowledge, knowledgeRepository, repository, embeddings, gateway, weights);
+        new DiscoveryService(knowledge, knowledgeIndex, repository, embeddings, gateway, weights);
 
     DiscoveryRun run = service.run(UUID.randomUUID(), false);
 
@@ -132,7 +131,7 @@ class DiscoveryServiceTest {
     assertThat(run.candidates()).isEmpty();
     assertThat(run.reasonCodes()).contains("NO_RECALL_CANDIDATE");
     verifyNoInteractions(gateway);
-    verify(knowledgeRepository).discoveryRecall(any(), any(), eq("test-v1"), eq(false), eq(20));
+    verify(knowledgeIndex).discoveryRecall(any(), any(), eq("test-v1"), eq(false), eq(20));
   }
 
   @Test
@@ -167,7 +166,7 @@ class DiscoveryServiceTest {
 
     service.run(UUID.randomUUID(), false);
 
-    verify(serviceKnowledgeRepository, never()).updateEmbedding(any(), any(), any());
+    verify(serviceKnowledgeSearchIndex, never()).updateEmbedding(any(), any(), any());
   }
 
   @Test
@@ -282,13 +281,13 @@ class DiscoveryServiceTest {
         .containsExactly("OPEN_CONFLICT");
   }
 
-  private KnowledgeRepository serviceKnowledgeRepository;
+  private KnowledgeSearchIndex serviceKnowledgeSearchIndex;
 
   private DiscoveryService service(
       ModelRequirement requirement, List<KnowledgeObject> visible, KnowledgePackage... packages) {
     KnowledgeService knowledge = mock(KnowledgeService.class);
-    KnowledgeRepository knowledgeRepository = mock(KnowledgeRepository.class);
-    serviceKnowledgeRepository = knowledgeRepository;
+    KnowledgeSearchIndex knowledgeIndex = mock(KnowledgeSearchIndex.class);
+    serviceKnowledgeSearchIndex = knowledgeIndex;
     DiscoveryRepository repository = mock(DiscoveryRepository.class);
     EmbeddingProvider embeddings = text -> new Embedding(new float[32], "test-v1");
     LlmGateway gateway = mock(LlmGateway.class);
@@ -301,7 +300,7 @@ class DiscoveryServiceTest {
         .thenReturn(List.of(dataAsset(visible.getFirst().synthetic())));
     when(knowledge.search("DATA_ASSET", null, null, null, null, null, true))
         .thenReturn(List.of(dataAsset(visible.getFirst().synthetic())));
-    when(knowledgeRepository.discoveryRecall(
+    when(knowledgeIndex.discoveryRecall(
             any(), any(), eq("test-v1"), any(Boolean.class), any(Integer.class)))
         .thenReturn(visible);
     when(repository.saveRun(any(), any(), any(Boolean.class), any(), eq("test-v1"), any()))
@@ -314,7 +313,7 @@ class DiscoveryServiceTest {
             new LlmResult(
                 UUID.randomUUID(), LlmOutcome.FAILED, Map.of(), "offline", 0, 0, 0, 1, 0));
     return new DiscoveryService(
-        knowledge, knowledgeRepository, repository, embeddings, gateway, weights);
+        knowledge, knowledgeIndex, repository, embeddings, gateway, weights);
   }
 
   private ModelRequirement requirement(

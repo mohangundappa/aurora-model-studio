@@ -49,6 +49,28 @@ Controllers remain beside the domain services they expose. No module depends on
 row types. The importer must not depend on JDBC. Cross-module tests live in `app`,
 where the complete reactor is available; production boundary rules exclude tests.
 
+## Audited dependencies
+
+The direct reactor dependencies below match the graph. The Java column names the
+main consumers and contracts; it excludes same-module references and test code.
+
+| Consumer | Direct Maven dependencies | Production Java references and wiring |
+| --- | --- | --- |
+| `common` | None | None |
+| `gateway` | `common` | `LlmInvocationRepository` uses `ClientContext`. |
+| `knowledge` | `common` | `ClientScopeFilter`, `KnowledgeService`, `KnowledgeRepository`, and knowledge DTOs use shared client context, errors, and enums. |
+| `importer` | `common`, `knowledge` | `AuroraBackfillImporter` uses common types, `KnowledgeService`, and `KnowledgeIngestion`. |
+| `extraction` | `common`, `gateway`, `knowledge` | `ExtractionService` uses common types, `LlmGateway` and gateway DTOs, `KnowledgeService`, and `KnowledgeIngestion`. |
+| `discovery` | `common`, `gateway`, `knowledge` | `DiscoveryService` uses `LlmGateway`, `KnowledgeService`, and `KnowledgeSearchIndex`. `DiscoveryEmbeddingWriter` implements `KnowledgeEmbeddingWriter` and uses `KnowledgeSearchIndex`. The controller, service, and repository use common types. |
+| `initiative` | `common`, `discovery`, `gateway`, `knowledge` | `InitiativeService` and its stage components use `DiscoveryService` and discovery DTOs, `LlmGateway`, `KnowledgeService`, knowledge DTOs, and common context, errors, and enums. |
+| `app` | All seven modules | `ImporterCommand` combines common, importer, extraction, knowledge, discovery, and initiative entry points. `ApiErrorHandler` uses `InitiativeStage`. Spring component scanning assembles the gateway without a direct Java import. |
+
+No forbidden reactor direction, production repository access, or cycles were
+found. The shared PostgreSQL schema intentionally retains two cross-domain
+foreign keys: `knowledge_objects → llm_invocations` for invocation provenance
+(V3) and `initiatives → discovery_requirements` for tenant-scoped requirement
+references (V6). These are not Java or Maven dependencies.
+
 ## Knowledge access
 
 Consumers choose a contract by capability:
@@ -70,7 +92,7 @@ Consumers choose a contract by capability:
 `KnowledgeRepository` implements the ingestion and search contracts inside
 `knowledge`. SQL, tenant predicates and row mapping remain there. External
 consumers inject interfaces or `KnowledgeService`; they do not inject the
-repository. Existing repository-based test doubles still satisfy the interfaces.
+repository. Consumer unit tests mock the capability contract in use.
 
 ## Initiative internals
 
