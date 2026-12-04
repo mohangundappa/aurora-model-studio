@@ -8,9 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.aurora.studio.common.ClientContext;
+import com.aurora.studio.discovery.DiscoveryService;
+import com.aurora.studio.discovery.ModelRequirement;
 import com.aurora.studio.extraction.ExtractionService;
 import com.aurora.studio.extraction.StructuralParser;
-import com.aurora.studio.initiative.InitiativeRepository;
+import com.aurora.studio.initiative.CreateInitiativeRequest;
+import com.aurora.studio.initiative.InitiativeService;
 import com.aurora.studio.initiative.InitiativeStage;
 import com.aurora.studio.initiative.StageStatus;
 import java.nio.file.Path;
@@ -50,7 +53,8 @@ class KnowledgePostgresIntegrationTest {
 
   @Autowired JdbcTemplate jdbc;
   @Autowired ExtractionService extraction;
-  @Autowired InitiativeRepository initiatives;
+  @Autowired DiscoveryService discovery;
+  @Autowired InitiativeService initiatives;
   @Autowired MockMvc mockMvc;
 
   @DynamicPropertySource
@@ -251,11 +255,21 @@ class KnowledgePostgresIntegrationTest {
   @Test
   void candidateBuildIsPersistedAsOutOfScope() {
     UUID requirement =
-        jdbc.queryForObject(
-            "insert into discovery_requirements(client_id,requirement) values(?, '{}'::jsonb) returning id",
-            UUID.class,
-            CLIENT);
-    UUID initiative = initiatives.create(requirement, false, null);
+        discovery.register(
+            new ModelRequirement(
+                "travel",
+                "booking prediction",
+                "booking completion",
+                "BOOKING_COMPLETED",
+                "active sessions",
+                "30d",
+                "1h",
+                "prioritize follow-up",
+                null,
+                null,
+                null));
+    UUID initiative =
+        initiatives.create(new CreateInitiativeRequest(requirement, false, null)).id();
     String status =
         jdbc.queryForObject(
             "select status from initiative_stage_attempts where client_id=? and initiative_id=? and stage=?",

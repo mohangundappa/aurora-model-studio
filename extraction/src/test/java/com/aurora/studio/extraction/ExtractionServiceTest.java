@@ -15,8 +15,8 @@ import com.aurora.studio.gateway.LlmGateway;
 import com.aurora.studio.gateway.LlmOutcome;
 import com.aurora.studio.gateway.LlmResult;
 import com.aurora.studio.knowledge.KnowledgeEvidence;
+import com.aurora.studio.knowledge.KnowledgeIngestion;
 import com.aurora.studio.knowledge.KnowledgeObject;
-import com.aurora.studio.knowledge.KnowledgeRepository;
 import com.aurora.studio.knowledge.KnowledgeService;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -32,7 +32,7 @@ class ExtractionServiceTest {
     StructuralParser parser = new StructuralParser();
     LlmGateway gateway = mock(LlmGateway.class);
     KnowledgeService knowledge = mock(KnowledgeService.class);
-    KnowledgeRepository repository = mock(KnowledgeRepository.class);
+    KnowledgeIngestion repository = mock(KnowledgeIngestion.class);
     Artifact artifact =
         parser.artifact(
             Path.of("feature.yaml"), "FEATURE", "guest-value", "guest-value is a hotel feature.");
@@ -73,7 +73,7 @@ class ExtractionServiceTest {
     StructuralParser parser = new StructuralParser();
     LlmGateway gateway = mock(LlmGateway.class);
     KnowledgeService knowledge = mock(KnowledgeService.class);
-    KnowledgeRepository repository = mock(KnowledgeRepository.class);
+    KnowledgeIngestion repository = mock(KnowledgeIngestion.class);
     Artifact artifact =
         parser.artifact(
             Path.of("feature.yaml"), "FEATURE", "guest-value", "guest-value is a hotel feature.");
@@ -99,7 +99,7 @@ class ExtractionServiceTest {
     StructuralParser parser = new StructuralParser();
     LlmGateway gateway = mock(LlmGateway.class);
     KnowledgeService knowledge = mock(KnowledgeService.class);
-    KnowledgeRepository repository = mock(KnowledgeRepository.class);
+    KnowledgeIngestion repository = mock(KnowledgeIngestion.class);
     Artifact artifact =
         parser.artifact(
             Path.of("feature.yaml"), "FEATURE", "guest-value", "guest-value is a hotel feature.");
@@ -138,7 +138,7 @@ class ExtractionServiceTest {
     StructuralParser parser = new StructuralParser();
     LlmGateway gateway = mock(LlmGateway.class);
     KnowledgeService knowledge = mock(KnowledgeService.class);
-    KnowledgeRepository repository = mock(KnowledgeRepository.class);
+    KnowledgeIngestion repository = mock(KnowledgeIngestion.class);
     UUID objectId = UUID.randomUUID();
     KnowledgeObject object = mock(KnowledgeObject.class);
     when(object.id()).thenReturn(objectId);
@@ -236,7 +236,7 @@ class ExtractionServiceTest {
     StructuralParser parser = new StructuralParser();
     LlmGateway gateway = mock(LlmGateway.class);
     KnowledgeService knowledge = mock(KnowledgeService.class);
-    KnowledgeRepository repository = mock(KnowledgeRepository.class);
+    KnowledgeIngestion repository = mock(KnowledgeIngestion.class);
     UUID objectId = UUID.randomUUID();
     KnowledgeObject object = mock(KnowledgeObject.class);
     when(object.id()).thenReturn(objectId);
@@ -311,7 +311,7 @@ class ExtractionServiceTest {
     StructuralParser parser = new StructuralParser();
     LlmGateway gateway = mock(LlmGateway.class);
     KnowledgeService knowledge = mock(KnowledgeService.class);
-    KnowledgeRepository repository = mock(KnowledgeRepository.class);
+    KnowledgeIngestion repository = mock(KnowledgeIngestion.class);
     UUID objectId = UUID.randomUUID();
     KnowledgeObject object = mock(KnowledgeObject.class);
     when(object.id()).thenReturn(objectId);
@@ -388,7 +388,7 @@ class ExtractionServiceTest {
   void promptPutsArtifactInDataEnvelopeAndNeverInInstructionPosition() {
     StructuralParser parser = new StructuralParser();
     KnowledgeService knowledge = mock(KnowledgeService.class);
-    KnowledgeRepository repository = mock(KnowledgeRepository.class);
+    KnowledgeIngestion repository = mock(KnowledgeIngestion.class);
     RecordingGateway gateway = new RecordingGateway();
     Artifact artifact =
         parser.artifact(

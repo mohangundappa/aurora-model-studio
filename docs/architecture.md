@@ -49,7 +49,7 @@ flowchart LR
   common["common<br/>Role: shared kernel<br/>Responsibility: client context, IDs, lifecycle and domain enums<br/>Stack: Java 21 library"]
   gateway["gateway<br/>Role: provider boundary<br/>Responsibility: LLM request, redaction, schema and invocation handling<br/>Stack: Spring, JDBC, Jackson, deterministic and OpenAI adapters"]
   knowledge["knowledge<br/>Role: governed knowledge service<br/>Responsibility: versioning, evidence, confidence, lifecycle, retrieval and impact<br/>Stack: Spring, JDBC, PostgreSQL"]
-  importer["importer<br/>Role: source backfill<br/>Responsibility: read Aurora Intelligence artifacts and persist typed knowledge<br/>Stack: Spring, JDBC, SnakeYAML and Jackson"]
+  importer["importer<br/>Role: source backfill<br/>Responsibility: read Aurora Intelligence artifacts and persist typed knowledge through knowledge contracts<br/>Stack: Spring, SnakeYAML and Jackson"]
   extraction["extraction<br/>Role: artifact interpretation<br/>Responsibility: parse source artifacts, request grounded interpretations and persist provenance<br/>Stack: Spring, LLM gateway, knowledge, SnakeYAML and Jackson"]
   discovery["discovery<br/>Role: knowledge discovery<br/>Responsibility: embedding recall, text recall, ranking and reuse classification<br/>Stack: Spring, JDBC, PostgreSQL and pgvector"]
   initiative["initiative<br/>Role: governed orchestration<br/>Responsibility: stages, validators, human gates, experiment design and handoff<br/>Stack: Spring MVC, JDBC, PostgreSQL and JSqlParser"]
@@ -57,7 +57,9 @@ flowchart LR
 
   gateway --> common
   knowledge --> common
+  importer --> common
   importer --> knowledge
+  extraction --> common
   extraction --> gateway
   extraction --> knowledge
   discovery --> common
@@ -66,6 +68,7 @@ flowchart LR
   initiative --> common
   initiative --> knowledge
   initiative --> discovery
+  initiative --> gateway
   app --> common
   app --> gateway
   app --> knowledge
@@ -77,12 +80,9 @@ flowchart LR
 
 The enforced rule is an acyclic layering: shared types sit at the bottom, providers
 and persistence are reused by higher-level services, and only `app` assembles the
-runtime. `common` depends on no product module. A code-level nuance is important:
-`common` is a direct dependency of `gateway`, `knowledge`, `discovery`, `initiative`,
-and `app`, but `importer` and `extraction` receive it transitively through their
-declared dependencies (`knowledge`, and `gateway` plus `knowledge`, respectively).
-Thus “everything depends on `common`” is true transitively, not as eight direct POM
-edges.
+runtime. `common` depends on no product module, and every other module declares it
+directly. See [module architecture](module-architecture.md) for the audited Java
+dependencies and the contracts between modules.
 
 ## Level 2 — end-to-end product flow
 
