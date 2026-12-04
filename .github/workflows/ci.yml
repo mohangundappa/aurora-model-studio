@@ -12,4 +12,22 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - run: mvn -B verify
+      - run: mvn -B -Dapi.version=1.44 verify
+      - name: Require PostgreSQL integration test results
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          reports = Path("app/target/surefire-reports")
+          for suite in ("KnowledgePostgresIntegrationTest", "AuroraBackfillImporterIntegrationTest"):
+              report = reports / f"TEST-com.aurora.studio.app.{suite}.xml"
+              if not report.is_file():
+                  raise SystemExit(f"Missing integration test report: {report}")
+              results = ElementTree.parse(report).getroot()
+              tests = int(results.attrib["tests"])
+              skipped = int(results.attrib["skipped"])
+              if tests == 0 or skipped != 0:
+                  raise SystemExit(f"{suite}: {tests} test(s), {skipped} skipped; expected tests with zero skips")
+              print(f"{suite}: {tests} test(s), {skipped} skipped")
+          PY
