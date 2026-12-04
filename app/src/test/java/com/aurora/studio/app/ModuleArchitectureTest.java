@@ -2,12 +2,15 @@ package com.aurora.studio.app;
 
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -62,6 +65,25 @@ class ModuleArchitectureTest {
   @Test
   void modulesHaveNoCycles() {
     slices().matching(ROOT + "(*)..").should().beFreeOfCycles().check(CLASSES);
+  }
+
+  @Test
+  void gatewayDoesNotEncodeDomainTaskDispatch() throws IOException {
+    for (var type : CLASSES) {
+      if (!type.getPackageName().startsWith(ROOT + "gateway")) continue;
+      String resource = "/" + type.getName().replace('.', '/') + ".class";
+      try (var stream = ModuleArchitectureTest.class.getResourceAsStream(resource)) {
+        assertThat(stream).as(resource).isNotNull();
+        assertThat(new String(stream.readAllBytes(), StandardCharsets.ISO_8859_1))
+            .as(type.getName())
+            .doesNotContain(
+                "targeting-design",
+                "feature-design",
+                "discovery-explanation",
+                "knowledge-interpretation",
+                "interpretationFields");
+      }
+    }
   }
 
   @TestFactory

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -33,23 +34,25 @@ class GatewayServiceTest {
           "instructions\n<data>value</data>");
 
   @Test
-  void deterministicAdapterIsByteIdenticalAcrossRuns() {
-    DeterministicLlmAdapter adapter = new DeterministicLlmAdapter();
-    LlmRequest grounded =
-        new LlmRequest(
-            REQUEST.taskId(),
-            REQUEST.promptTemplateId(),
-            REQUEST.promptTemplateVersion(),
-            Map.of(
-                "structuralFacts", Map.of("name", "guest-value"),
-                "evidenceExcerpts", List.of("guest-value is a hotel feature"),
-                "interpretationFields", Map.of("businessRationale", "guest-value")),
-            REQUEST.responseSchema(),
-            REQUEST.maxOutputTokens(),
-            REQUEST.timeout(),
-            REQUEST.redactionPolicy(),
-            REQUEST.renderedPrompt());
-    assertThat(adapter.complete(grounded)).isEqualTo(adapter.complete(grounded));
+  void deterministicAdapterDispatchesToTheFirstResponderThatHandlesTheRequest() {
+    LlmAdapterResponse refused =
+        new LlmAdapterResponse(LlmOutcome.REFUSED, Map.of(), "a refusal", 0, 0, 0, false);
+    DeterministicLlmAdapter adapter =
+        new DeterministicLlmAdapter(
+            List.of(
+                request -> Optional.empty(),
+                request -> request.equals(REQUEST) ? Optional.of(refused) : Optional.empty(),
+                request -> {
+                  throw new AssertionError("request was already handled");
+                }));
+    assertThat(adapter.complete(REQUEST)).isEqualTo(refused);
+  }
+
+  @Test
+  void deterministicAdapterRefusesARequestWithNoResponder() {
+    DeterministicLlmAdapter adapter =
+        new DeterministicLlmAdapter(List.of(request -> Optional.empty()));
+    assertThat(adapter.complete(REQUEST).outcome()).isEqualTo(LlmOutcome.REFUSED);
   }
 
   @Test

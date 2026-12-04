@@ -2,6 +2,7 @@ package com.aurora.studio.gateway;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,6 +12,7 @@ public class GatewayConfiguration {
   @Bean
   public LlmAdapter llmAdapter(
       ObjectMapper mapper,
+      List<DeterministicResponder> responders,
       @Value("${studio.llm.provider:deterministic}") String provider,
       @Value("${OPENAI_API_KEY:}") String apiKey,
       @Value("${studio.llm.model:gpt-4o-mini}") String model,
@@ -29,6 +31,6 @@ public class GatewayConfiguration {
       }
       return new OpenAiLlmAdapter(mapper, apiKey, model, URI.create(endpoint));
     }
-    return new DeterministicLlmAdapter();
+    return new DeterministicLlmAdapter(responders);
   }
 }
