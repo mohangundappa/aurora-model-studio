@@ -1,5 +1,9 @@
 # Aurora Model Studio
 
+> Platform vision, goals, KPIs, and personas are defined in
+> [aurora-governance](../aurora-governance). This repo implements the
+> design plane.
+
 Aurora Model Studio is a governed, provider-neutral development workspace for
 turning a marketing requirement into an evidence-backed and human-approved
 model design package. It imports a real Aurora Intelligence checkout in place,
